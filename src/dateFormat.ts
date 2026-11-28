@@ -42,7 +42,7 @@ const TIME_DIALECT: FormatDialect = {
     limits: { H: 2, h: 2, m: 2, s: 2, A: 1, a: 1 },
 };
 
-export class DateFormatError extends Error {
+class DateFormatError extends Error {
     public constructor(message: string) {
         super(message);
         this.name = 'DateFormatError';
@@ -91,12 +91,8 @@ function validateFormat(format: string, dialect: FormatDialect): void {
     }
 }
 
-export function validateDateFormat(format: string): void {
-    validateFormat(format, DATE_DIALECT);
-}
-
 export function formatDate(date: Date, format: string): string {
-    validateDateFormat(format);
+    validateFormat(format, DATE_DIALECT);
     return dayjs(date).format(format);
 }
 

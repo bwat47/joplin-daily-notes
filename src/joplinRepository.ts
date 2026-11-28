@@ -33,7 +33,7 @@ interface Page<T> {
     has_more?: boolean;
 }
 
-export class AmbiguousPathError extends Error {
+class AmbiguousPathError extends Error {
     public constructor(path: string) {
         super(`Multiple notebooks match the daily notes path "${path}". Rename the duplicate notebook.`);
         this.name = 'AmbiguousPathError';

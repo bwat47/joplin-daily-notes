@@ -1,4 +1,4 @@
-import { AmbiguousPathError, JoplinRepository, type JoplinDataApi } from './joplinRepository';
+import { JoplinRepository, type JoplinDataApi } from './joplinRepository';
 import type { DailyNoteTarget } from './types';
 
 function createDataApi(): JoplinDataApi {
@@ -64,7 +64,9 @@ describe('JoplinRepository', () => {
             has_more: false,
         });
 
-        await expect(new JoplinRepository(data).ensureFolderPath(['Daily Notes'])).rejects.toThrow(AmbiguousPathError);
+        await expect(new JoplinRepository(data).ensureFolderPath(['Daily Notes'])).rejects.toThrow(
+            /Multiple notebooks match the daily notes path "Daily Notes"/
+        );
     });
 
     // Lookups must refuse to guess between same-named sibling notebooks: picking one
@@ -92,7 +94,9 @@ describe('JoplinRepository', () => {
         });
         const targets: DailyNoteTarget[] = [{ isoDate: '2024-01-01', folderSegments: ['2024'], title: '01-01' }];
 
-        await expect(lookup(new JoplinRepository(data), targets)).rejects.toThrow(AmbiguousPathError);
+        await expect(lookup(new JoplinRepository(data), targets)).rejects.toThrow(
+            /Multiple notebooks match the daily notes path "Daily Notes\/2024"/
+        );
         expect(data.post).not.toHaveBeenCalled();
     });
 

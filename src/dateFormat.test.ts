@@ -1,11 +1,9 @@
 import {
     buildDailyNoteTarget,
-    DateFormatError,
     formatDate,
     formatTime,
     parseIsoDate,
     toIsoDate,
-    validateDateFormat,
     validateFolderName,
 } from './dateFormat';
 
@@ -25,12 +23,18 @@ describe('dateFormat', () => {
         expect(formatDate(new Date(2024, 1, 29), '[Day]-Do-[Q]Q-[Week]WW')).toBe('Day-29th-Q1-Week09');
     });
 
-    test.each(['', 'YYYY-HH-DD', 'YYYY-[month'])('rejects invalid format %j', (format) => {
-        expect(() => validateDateFormat(format)).toThrow(DateFormatError);
+    test.each([
+        ['', /Date format cannot be empty/],
+        ['YYYY-HH-DD', /Unsupported date format token near "HH"/],
+        ['YYYY-[month', /Date format contains an unclosed \[literal\]/],
+    ])('rejects invalid format %j', (format, pattern) => {
+        expect(() => formatDate(new Date(2024, 0, 1), format)).toThrow(pattern);
     });
 
     test.each(['DDD', 'YYYYYY', 'MMMMM', 'ddddd', 'QQ', 'WWW'])('rejects unsupported repeated token %j', (format) => {
-        expect(() => validateDateFormat(format)).toThrow(DateFormatError);
+        expect(() => formatDate(new Date(2024, 0, 1), format)).toThrow(
+            new RegExp(`Unsupported repeated date format token "${format}"`)
+        );
     });
 
     test.each([
@@ -48,12 +52,23 @@ describe('dateFormat', () => {
         expect(formatTime(moment, '[at] h A')).toBe('at 9 AM');
     });
 
-    test.each(['', 'YYYY', 'HH-DD', 'HHH', 'AA', 'HH:[mm'])('rejects invalid time format %j', (format) => {
-        expect(() => formatTime(new Date(2024, 0, 7, 9, 5), format)).toThrow(DateFormatError);
+    test.each([
+        ['', /Time format cannot be empty/],
+        ['YYYY', /Unsupported time format token near "YYYY"/],
+        ['HH-DD', /Unsupported time format token near "DD"/],
+        ['HHH', /Unsupported repeated time format token "HHH"/],
+        ['AA', /Unsupported repeated time format token "AA"/],
+        ['HH:[mm', /Time format contains an unclosed \[literal\]/],
+    ])('rejects invalid time format %j', (format, pattern) => {
+        expect(() => formatTime(new Date(2024, 0, 7, 9, 5), format)).toThrow(pattern);
     });
 
-    test.each(['YYYY//MM-DD', 'YYYY/../MM-DD', 'YYYY/[ .. ]/MM-DD'])('rejects invalid generated path %j', (format) => {
-        expect(() => buildDailyNoteTarget(new Date(2024, 0, 1), format)).toThrow(DateFormatError);
+    test.each([
+        ['YYYY//MM-DD', /empty notebook or note name/],
+        ['YYYY/../MM-DD', /invalid "\." or "\.\." path segment/],
+        ['YYYY/[ .. ]/MM-DD', /invalid "\." or "\.\." path segment/],
+    ])('rejects invalid generated path %j', (format, pattern) => {
+        expect(() => buildDailyNoteTarget(new Date(2024, 0, 1), format)).toThrow(pattern);
     });
 
     test('trims whitespace from generated notebook segments and the note title', () => {
@@ -67,15 +82,15 @@ describe('dateFormat', () => {
 
     test('validates and normalizes the top-level notebook name', () => {
         expect(validateFolderName('  Daily Notes  ')).toBe('Daily Notes');
-        expect(() => validateFolderName('Notes/Daily')).toThrow(DateFormatError);
-        expect(() => validateFolderName('   ')).toThrow(DateFormatError);
+        expect(() => validateFolderName('Notes/Daily')).toThrow(/single top-level notebook name/);
+        expect(() => validateFolderName('   ')).toThrow(/cannot be empty/);
     });
 
     test('parses ISO dates in local time and rejects impossible dates', () => {
         const leapDay = parseIsoDate('2024-02-29');
         expect(toIsoDate(leapDay)).toBe('2024-02-29');
         expect(leapDay.getHours()).toBe(0);
-        expect(() => parseIsoDate('2023-02-29')).toThrow(DateFormatError);
-        expect(() => parseIsoDate('2024-2-01')).toThrow(DateFormatError);
+        expect(() => parseIsoDate('2023-02-29')).toThrow(/Invalid calendar date: "2023-02-29"/);
+        expect(() => parseIsoDate('2024-2-01')).toThrow(/Invalid calendar date: "2024-2-01"/);
     });
 });
